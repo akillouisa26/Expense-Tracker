@@ -260,7 +260,7 @@ app.get(['/api/ledger', '/ledger'], async (req, res) => {
 
   try {
     const [categories, transactions, savingsVault, personalNotes, meta] = await Promise.all([
-      db.collection('categories').find({}).toArray(),
+      db.collection('categories').find({}).sort({ order: 1, orderIndex: 1, createdAt: 1 }).toArray(),
       db.collection('transactions').find({}).toArray(),
       db.collection('savings_vault').find({}).toArray(),
       db.collection('personal_notes').find({}).toArray(),

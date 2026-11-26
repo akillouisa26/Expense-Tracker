@@ -98,7 +98,72 @@
 
   function formatMoney(amount) {
     const num = Number(amount) || 0;
+    if (num < 0) {
+      return `-₹${Math.abs(num).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    }
     return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  }
+
+  function sortSegregations(segs) {
+    if (!Array.isArray(segs)) return [];
+    return [...segs].sort((a, b) => {
+      const orderA = (a.order !== undefined && a.order !== null) ? Number(a.order) 
+        : ((a.orderIndex !== undefined && a.orderIndex !== null) ? Number(a.orderIndex) : 9999);
+      const orderB = (b.order !== undefined && b.order !== null) ? Number(b.order) 
+        : ((b.orderIndex !== undefined && b.orderIndex !== null) ? Number(b.orderIndex) : 9999);
+      if (orderA !== orderB) return orderA - orderB;
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+  }
+
+  function getAvailableBalanceForCategoryOnDate(segId, targetDate, excludeTxId = null) {
+    const seg = state.segregations.find(s => s.id === segId);
+    if (!seg) return { overallRemaining: 0, availableOnDate: 0, maxSpendable: 0 };
+
+    const segTxs = state.transactions
+      .map((t, idx) => ({ ...t, _origIdx: idx }))
+      .filter(t => t.segregationId === segId && t.id !== excludeTxId)
+      .sort((a, b) => new Date(a.date) - new Date(b.date) || (a.createdAt || 0) - (b.createdAt || 0) || a._origIdx - b._origIdx);
+
+    const initTx = segTxs.find(t =>
+      t.id.startsWith('tx_create_') ||
+      t.id.startsWith('tx_init_') ||
+      t.note === 'New Category Created' ||
+      t.note === 'Initial Allocation'
+    );
+
+    let runningBal = initTx ? 0 : (Number(seg.allocatedFund) || 0);
+    segTxs.forEach(t => {
+      if (t.type === 'EXPENSE') runningBal -= Number(t.amount);
+      else runningBal += Number(t.amount);
+    });
+    const overallRemaining = runningBal;
+
+    let balUpToDate = initTx ? 0 : (Number(seg.allocatedFund) || 0);
+    segTxs.forEach(t => {
+      if (t.date <= targetDate) {
+        if (t.type === 'EXPENSE') balUpToDate -= Number(t.amount);
+        else balUpToDate += Number(t.amount);
+      }
+    });
+
+    let minAfter = balUpToDate;
+    let running = initTx ? 0 : (Number(seg.allocatedFund) || 0);
+    segTxs.forEach(t => {
+      if (t.type === 'EXPENSE') running -= Number(t.amount);
+      else running += Number(t.amount);
+      if (t.date >= targetDate) {
+        if (running < minAfter) minAfter = running;
+      }
+    });
+
+    const maxSpendable = Math.max(0, Math.min(balUpToDate, minAfter, overallRemaining));
+
+    return {
+      overallRemaining,
+      availableOnDate: balUpToDate,
+      maxSpendable
+    };
   }
 
   function cacheDOMElements() {
@@ -306,7 +371,7 @@
     // Load Segregations
     const savedSegs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SEGREGATIONS) || 'null');
     if (savedSegs && Array.isArray(savedSegs)) {
-      state.segregations = savedSegs;
+      state.segregations = sortSegregations(savedSegs);
     } else {
       state.segregations = [];
       saveSegregationsToStorage();
@@ -424,6 +489,7 @@
 
   function saveSegregationsToStorage() {
     recordLocalMutation();
+    state.segregations = sortSegregations(state.segregations);
     localStorage.setItem(STORAGE_KEYS.SEGREGATIONS, JSON.stringify(state.segregations));
     syncToMongoDB();
   }
@@ -848,7 +914,7 @@
     DOM.notebookSegregationsList.innerHTML = '';
 
     // Include all categories on Dashboard (including Savings)
-    const dashboardSegs = state.segregations;
+    const dashboardSegs = sortSegregations(state.segregations);
 
     if (dashboardSegs.length === 0) {
       DOM.notebookSegregationsList.innerHTML = `
@@ -1106,7 +1172,7 @@
         <td><strong>${escapeHTML(particulars)}</strong></td>
         <td class="passbook-debit">${isExpense ? '-' + formatMoney(t.amount) : '—'}</td>
         <td class="passbook-credit">${!isExpense ? '+' + formatMoney(t.amount) : '—'}</td>
-        <td class="passbook-balance">${formatMoney(rowBalance)}</td>
+        <td class="passbook-balance" style="${rowBalance < 0 ? 'color: var(--debit-color); font-weight: 700;' : ''}">${formatMoney(rowBalance)}</td>
         <td>
           <div style="display: flex; gap: 0.35rem; justify-content: center;">
             <button class="btn btn-outline-brown btn-sm btn-edit-tx" data-tx-id="${t.id}" title="Edit Transaction" style="padding: 0.3rem 0.5rem; font-size: 0.8rem;">
@@ -2223,7 +2289,7 @@
 
   function populateSegregationDropdowns(selectedId = null) {
     const currentVal = selectedId || (DOM.txSegregationSelect ? DOM.txSegregationSelect.value : '');
-    let list = state.segregations;
+    let list = sortSegregations(state.segregations);
     let options = list.map(s => `<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');
     if (list.length === 0) {
       options = `<option value="">No available categories (Add a category first)</option>`;
@@ -2499,23 +2565,25 @@
 
     const targetSeg = state.segregations.find(s => s.id === segId);
 
-    // PREVENT EXPENSE FROM EXCEEDING REMAINING BALANCE (FLOOR IS 0)
+    // PREVENT EXPENSE FROM EXCEEDING REMAINING BALANCE OR CAUSING NEGATIVE BALANCE (FLOOR IS 0)
     if (type === 'EXPENSE') {
       if (targetSeg) {
-        const metrics = getSegregationMetrics(segId);
-        let currentAvailable = metrics.remaining;
-        if (txId) {
-          const oldTx = state.transactions.find(t => t.id === txId);
-          if (oldTx && oldTx.segregationId === segId && oldTx.type === 'EXPENSE') {
-            currentAvailable += Number(oldTx.amount);
-          }
-        }
+        const balanceCheck = getAvailableBalanceForCategoryOnDate(segId, date, txId);
+        const maxAllowed = balanceCheck.maxSpendable;
 
-        if (amount > currentAvailable) {
+        if (amount > maxAllowed) {
           const catName = targetSeg.name || 'this category';
-          const availStr = `₹${Math.max(0, currentAvailable).toLocaleString('en-IN')}`;
-          const amtStr = `₹${amount.toLocaleString('en-IN')}`;
-          showAlertModal('Insufficient Balance!', `Available balance for "${catName}" is ${availStr}. Cannot spend ${amtStr}.`);
+          const availStr = formatMoney(Math.max(0, maxAllowed));
+          const amtStr = formatMoney(amount);
+          
+          let explanation = `Available balance for "${catName}" is ${availStr}. Cannot spend ${amtStr}.`;
+          if (balanceCheck.availableOnDate < amount && balanceCheck.availableOnDate < balanceCheck.overallRemaining) {
+            explanation = `Available balance for "${catName}" on ${date} is only ${formatMoney(Math.max(0, balanceCheck.availableOnDate))}. Cannot spend ${amtStr}.`;
+          } else if (maxAllowed < balanceCheck.overallRemaining) {
+            explanation = `Spending ${amtStr} on ${date} would cause subsequent category balance to drop below ₹0 (maximum spendable is ${availStr}).`;
+          }
+          
+          showAlertModal('Insufficient Balance!', explanation);
           showToast(`Insufficient balance in ${catName}! Available: ${availStr}`, 'danger');
           return;
         }
@@ -2666,15 +2734,19 @@
     } else {
       const now = Date.now();
       const newSegId = 'seg_' + now;
+      const maxOrder = state.segregations.reduce((max, s) => Math.max(max, Number(s.order || s.orderIndex || 0)), 0);
       const newSeg = {
         id: newSegId,
         name,
         allocatedFund: enteredAmount,
         createdDate: enteredDate,
+        order: maxOrder + 1,
+        orderIndex: maxOrder + 1,
         createdAt: now,
         updatedAt: now
       };
       state.segregations.push(newSeg);
+      state.segregations = sortSegregations(state.segregations);
 
       // Record transaction in Transaction History for new category creation
       state.transactions.push({
@@ -2866,7 +2938,7 @@
         }
       });
 
-      state.segregations = Array.from(segMap.values());
+      state.segregations = sortSegregations(Array.from(segMap.values()));
       localStorage.setItem(STORAGE_KEYS.SEGREGATIONS, JSON.stringify(state.segregations));
     } else if (state.segregations.length > 0) {
       cloudNeedsUpdate = true;
