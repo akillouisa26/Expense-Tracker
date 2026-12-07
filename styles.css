@@ -565,6 +565,13 @@ body {
   box-shadow: 0 0 0 3px rgba(110, 71, 59, 0.15);
 }
 
+.note-textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.55;
+  field-sizing: content;
+}
+
 .filters-bar {
   display: flex;
   gap: 1rem;
@@ -577,8 +584,9 @@ body {
 /* Notes Grid */
 .notes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
   gap: 1.25rem;
+  align-items: stretch;
 }
 
 .note-card {
@@ -588,6 +596,9 @@ body {
   padding: 1.25rem;
   box-shadow: var(--shadow-sm);
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   transition: all var(--transition-fast);
 }
 
@@ -601,24 +612,20 @@ body {
   text-decoration: line-through;
 }
 
-.note-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.5rem;
+.note-card-body-top::after {
+  content: "";
+  display: table;
+  clear: both;
 }
 
 .note-card-title {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.55;
   color: var(--brown-primary);
-  padding-right: 3.8rem;
-}
-
-.note-card-amount {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--brown-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   margin-bottom: 0.75rem;
 }
 
@@ -683,12 +690,11 @@ body {
 }
 
 .note-top-actions {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
+  float: right;
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  margin: -0.25rem -0.25rem 0.25rem 0.6rem;
 }
 
 .btn-edit-note,

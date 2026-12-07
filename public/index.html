@@ -307,7 +307,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: MY NOTES (TITLE, MONEY, & MARK COMPLETED) -->
+      <!-- TAB 4: MY NOTES (LONG-FORM NOTES, REMINDERS & MARK COMPLETED) -->
       <section id="tab-notes" class="tab-content">
         <div class="section-container">
           <div class="section-header">
@@ -316,18 +316,13 @@
 
           <div class="card card-body">
             <div class="form-group">
-              <label for="personalNoteTitleInput">Note Title</label>
-              <input type="text" id="personalNoteTitleInput" class="form-input" placeholder="e.g. Buy Shoes, Pay Bill..." required />
+              <label for="personalNoteTitleInput">Note</label>
+              <textarea id="personalNoteTitleInput" class="form-input note-textarea" rows="5" placeholder="Write your note here... (you can write as long as you want)" required></textarea>
             </div>
 
             <div class="form-group">
               <label for="personalNoteDateInput">Target / Reminder Date</label>
               <input type="date" id="personalNoteDateInput" class="form-input" required />
-            </div>
-
-            <div class="form-group">
-              <label for="personalNoteAmountInput">Money Amount (₹)</label>
-              <input type="number" id="personalNoteAmountInput" class="form-input" min="0" step="any" placeholder="e.g. 1500" required />
             </div>
 
             <!-- ALERT / NOTIFICATION TOGGLE OPTION -->
@@ -704,18 +699,13 @@
          <form id="editNoteForm" class="modal-body">
            <input type="hidden" id="editNoteIdInput" />
            <div class="form-group mb-3">
-             <label for="editNoteTitleInput">Note Title</label>
-             <input type="text" id="editNoteTitleInput" class="form-input" placeholder="e.g. Buy Shoes, Pay Bill..." required />
+             <label for="editNoteTitleInput">Note</label>
+             <textarea id="editNoteTitleInput" class="form-input note-textarea" rows="5" placeholder="Write your note here..." required></textarea>
            </div>
 
            <div class="form-group mb-3">
              <label for="editNoteDateInput">Target / Reminder Date</label>
              <input type="date" id="editNoteDateInput" class="form-input" required />
-           </div>
-
-           <div class="form-group mb-3">
-             <label for="editNoteAmountInput">Money Amount (₹)</label>
-             <input type="number" id="editNoteAmountInput" class="form-input" min="0" step="any" placeholder="0" required />
            </div>
 
            <!-- ALERT / NOTIFICATION TOGGLE OPTION IN EDIT MODAL -->

@@ -281,7 +281,6 @@
     // My Notes Tab
     DOM.personalNoteTitleInput = document.getElementById('personalNoteTitleInput');
     DOM.personalNoteDateInput = document.getElementById('personalNoteDateInput');
-    DOM.personalNoteAmountInput = document.getElementById('personalNoteAmountInput');
     DOM.btnSavePersonalNote = document.getElementById('btnSavePersonalNote');
     DOM.savedNotesContainer = document.getElementById('savedNotesContainer');
     DOM.modalEditNote = document.getElementById('modalEditNote');
@@ -289,7 +288,6 @@
     DOM.editNoteIdInput = document.getElementById('editNoteIdInput');
     DOM.editNoteTitleInput = document.getElementById('editNoteTitleInput');
     DOM.editNoteDateInput = document.getElementById('editNoteDateInput');
-    DOM.editNoteAmountInput = document.getElementById('editNoteAmountInput');
     DOM.personalNoteAlertToggle = document.getElementById('personalNoteAlertToggle');
     DOM.editNoteAlertToggle = document.getElementById('editNoteAlertToggle');
     if (DOM.personalNoteDateInput) {
@@ -1223,7 +1221,7 @@
     }
   }
 
-  // RENDER MY NOTES TAB (TITLE, MONEY, DATE, ALERT STATUS & MARK AS COMPLETED)
+  // RENDER MY NOTES TAB (LONG-FORM NOTE, DATE, ALERT STATUS & MARK AS COMPLETED)
   function renderPersonalNotesTab() {
     DOM.savedNotesContainer.innerHTML = '';
 
@@ -1259,33 +1257,34 @@
         : `<span class="badge-alert-off" title="No alert notification"><i class="fa-regular fa-bell-slash"></i> No Alert</span>`;
 
       card.innerHTML = `
-        <div class="note-top-actions">
-          <button class="btn-edit-note" data-note-id="${note.id}" title="Edit Note">
-            <i class="fa-solid fa-pen-to-square"></i>
-          </button>
-          <button class="btn-delete-note" data-note-id="${note.id}" title="Delete Note">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-        </div>
-        <div class="note-header-row">
-          <h4 class="note-card-title">${escapeHTML(note.title)}</h4>
-        </div>
-        <div class="note-card-amount">${formatMoney(note.amount)}</div>
-        ${note.isCompleted ? `
-          <div class="note-completed-actions">
-            <span class="badge-completed"><i class="fa-solid fa-check"></i> Completed</span>
-            <button class="btn-restore-note" data-note-id="${note.id}" title="Restore note to active list">
-              <i class="fa-solid fa-rotate-left"></i> Restore
+        <div class="note-card-body-top">
+          <div class="note-top-actions">
+            <button class="btn-edit-note" data-note-id="${note.id}" title="Edit Note">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button class="btn-delete-note" data-note-id="${note.id}" title="Delete Note">
+              <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
-        ` : `
-          <button class="btn-complete-note" data-note-id="${note.id}">
-            <i class="fa-solid fa-check"></i> Mark as Completed
-          </button>
-        `}
-        <div style="margin-top: 0.65rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem;">
-          ${dateBadgeHtml}
-          ${alertBadgeHtml}
+          <div class="note-card-title">${escapeHTML(note.title)}</div>
+        </div>
+        <div class="note-card-footer">
+          ${note.isCompleted ? `
+            <div class="note-completed-actions">
+              <span class="badge-completed"><i class="fa-solid fa-check"></i> Completed</span>
+              <button class="btn-restore-note" data-note-id="${note.id}" title="Restore note to active list">
+                <i class="fa-solid fa-rotate-left"></i> Restore
+              </button>
+            </div>
+          ` : `
+            <button class="btn-complete-note" data-note-id="${note.id}">
+              <i class="fa-solid fa-check"></i> Mark as Completed
+            </button>
+          `}
+          <div style="margin-top: 0.65rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem;">
+            ${dateBadgeHtml}
+            ${alertBadgeHtml}
+          </div>
         </div>
       `;
 
@@ -1325,9 +1324,8 @@
     if (!note || !DOM.modalEditNote) return;
 
     if (DOM.editNoteIdInput) DOM.editNoteIdInput.value = note.id;
-    if (DOM.editNoteTitleInput) DOM.editNoteTitleInput.value = note.title;
+    if (DOM.editNoteTitleInput) DOM.editNoteTitleInput.value = note.title || '';
     if (DOM.editNoteDateInput) DOM.editNoteDateInput.value = note.date || new Date().toISOString().split('T')[0];
-    if (DOM.editNoteAmountInput) DOM.editNoteAmountInput.value = note.amount !== undefined ? note.amount : '';
 
     const isAlertEnabled = (note.enableAlert === true || (note.enableAlert !== false && note.hasAlert !== false));
     if (DOM.editNoteAlertToggle) {
@@ -1346,17 +1344,16 @@
 
     const title = DOM.editNoteTitleInput ? DOM.editNoteTitleInput.value.trim() : '';
     const date = DOM.editNoteDateInput ? DOM.editNoteDateInput.value : '';
-    const amount = DOM.editNoteAmountInput ? (parseFloat(DOM.editNoteAmountInput.value) || 0) : 0;
     const enableAlert = DOM.editNoteAlertToggle ? DOM.editNoteAlertToggle.checked : true;
 
     if (!title) {
-      showToast('Please enter note title', 'danger');
+      showToast('Please enter a note', 'danger');
       return;
     }
 
     note.title = title;
     note.date = date;
-    note.amount = amount;
+    delete note.amount;
     note.enableAlert = enableAlert;
     note.hasAlert = enableAlert;
     note.updatedAt = Date.now();
@@ -1370,14 +1367,13 @@
 
   function handleSavePersonalNote() {
     const title = DOM.personalNoteTitleInput.value.trim();
-    const amount = parseFloat(DOM.personalNoteAmountInput.value) || 0;
     const date = (DOM.personalNoteDateInput && DOM.personalNoteDateInput.value)
       ? DOM.personalNoteDateInput.value
       : new Date().toISOString().split('T')[0];
     const enableAlert = DOM.personalNoteAlertToggle ? DOM.personalNoteAlertToggle.checked : true;
 
     if (!title) {
-      showToast('Please enter note title', 'danger');
+      showToast('Please enter a note', 'danger');
       return;
     }
 
@@ -1385,7 +1381,6 @@
     const noteObj = {
       id: 'note_' + now,
       title,
-      amount,
       isCompleted: false,
       date,
       enableAlert,
@@ -1397,7 +1392,6 @@
     state.personalNotes.unshift(noteObj);
     saveNotesToStorage();
     DOM.personalNoteTitleInput.value = '';
-    DOM.personalNoteAmountInput.value = '';
     if (DOM.personalNoteDateInput) {
       DOM.personalNoteDateInput.value = new Date().toISOString().split('T')[0];
     }
@@ -1490,12 +1484,14 @@
         ? `<span class="badge-today"><i class="fa-solid fa-clock"></i> Today</span>`
         : `<span class="badge-overdue"><i class="fa-solid fa-triangle-exclamation"></i> Overdue</span>`;
 
+      const singleLineNote = (note.title || '').replace(/\s+/g, ' ').trim();
+      const chipPreview = singleLineNote.length > 50 ? `${singleLineNote.slice(0, 50)}...` : singleLineNote;
+
       const chip = document.createElement('div');
       chip.className = 'reminder-chip';
       chip.innerHTML = `
         ${statusBadge}
-        <strong>${escapeHTML(note.title)}</strong>
-        <span style="color: var(--brown-primary); font-weight: 700;">${formatMoney(note.amount)}</span>
+        <strong title="${escapeHTML(note.title)}">${escapeHTML(chipPreview)}</strong>
         <button class="btn-done-chip" title="Mark Done" style="margin-left: 0.25rem;">
           <i class="fa-solid fa-check"></i>
         </button>
@@ -1522,13 +1518,18 @@
     const dueToday = needingAttention.filter(n => n.date === todayStr);
     const overdue = needingAttention.filter(n => n.date < todayStr);
 
+    const formatPreview = (text) => {
+      const cleaned = (text || '').replace(/\s+/g, ' ').trim();
+      return cleaned.length > 45 ? `${cleaned.slice(0, 45)}...` : cleaned;
+    };
+
     let alertMsg = '';
     if (dueToday.length > 0 && overdue.length > 0) {
       alertMsg = `Reminder: ${dueToday.length} note(s) due today, ${overdue.length} overdue!`;
     } else if (dueToday.length > 0) {
-      alertMsg = `Reminder: "${dueToday[0].title}" ${dueToday.length > 1 ? `and ${dueToday.length - 1} other(s)` : ''} due today!`;
+      alertMsg = `Reminder: "${formatPreview(dueToday[0].title)}" ${dueToday.length > 1 ? `and ${dueToday.length - 1} other(s)` : ''} due today!`;
     } else if (overdue.length > 0) {
-      alertMsg = `Reminder: "${overdue[0].title}" ${overdue.length > 1 ? `and ${overdue.length - 1} other(s)` : ''} overdue!`;
+      alertMsg = `Reminder: "${formatPreview(overdue[0].title)}" ${overdue.length > 1 ? `and ${overdue.length - 1} other(s)` : ''} overdue!`;
     }
 
     if (alertMsg) {
