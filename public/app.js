@@ -563,9 +563,9 @@
       const seg = state.segregations.find(s => s.id === currentSegId);
       const segName = seg ? seg.name : '';
       if (type === 'EXPENSE') {
-        DOM.transactionModalTitle.textContent = segName ? `Debit (Spend Money on ${segName})` : 'Debit (Spend Money)';
+        DOM.transactionModalTitle.textContent = segName ? `Credit (Spend Money on ${segName})` : 'Credit (Spend Money)';
       } else {
-        DOM.transactionModalTitle.textContent = segName ? `Credit (Add Money to ${segName})` : 'Credit (Add Money)';
+        DOM.transactionModalTitle.textContent = segName ? `Debit (Add Money to ${segName})` : 'Debit (Add Money)';
       }
     });
 
@@ -577,8 +577,8 @@
         const segName = seg ? seg.name : '';
         if (segName) {
           DOM.transactionModalTitle.textContent = type === 'EXPENSE'
-            ? `Debit (Spend Money on ${segName})`
-            : `Credit (Add Money to ${segName})`;
+            ? `Credit (Spend Money on ${segName})`
+            : `Debit (Add Money to ${segName})`;
         }
       });
     }
@@ -1844,7 +1844,7 @@
 
     // Update Graph View indicator pill
     const mode = state.monthlyGraphFilter || 'total';
-    const modeTitle = mode === 'credit' ? 'Credit' : (mode === 'debit' ? 'Debit' : (mode === 'remaining' ? 'Remaining' : 'Total'));
+    const modeTitle = mode === 'credit' ? 'Debit' : (mode === 'debit' ? 'Credit' : (mode === 'remaining' ? 'Remaining' : 'Total'));
     if (DOM.labelModeMonthName) {
       DOM.labelModeMonthName.textContent = `${modeTitle} (${monthFormatted})`;
     }
@@ -1880,16 +1880,16 @@
     let tooltipPrefix = '';
 
     if (filterMode === 'credit') {
-      // CREDIT SECTION: "in the graph in all the section total credit debit remaing it shows all the category"
-      categoryEntries = categoryNames.map(cat => [cat, (monthData.categoryCredits && monthData.categoryCredits[cat]) || 0]);
-      datasetLabel = `Credit in ${monthLabel}`;
-      tooltipPrefix = 'Credit';
-      barColorPalette = ['#2d6a4f', '#40916c', '#52796f', '#74c69d', '#81b29a', '#386641', '#606c38'];
-    } else if (filterMode === 'debit') {
       // DEBIT SECTION: "in the graph in all the section total credit debit remaing it shows all the category"
-      categoryEntries = categoryNames.map(cat => [cat, (monthData.categoryDebits && monthData.categoryDebits[cat]) || 0]);
+      categoryEntries = categoryNames.map(cat => [cat, (monthData.categoryCredits && monthData.categoryCredits[cat]) || 0]);
       datasetLabel = `Debit in ${monthLabel}`;
       tooltipPrefix = 'Debit';
+      barColorPalette = ['#2d6a4f', '#40916c', '#52796f', '#74c69d', '#81b29a', '#386641', '#606c38'];
+    } else if (filterMode === 'debit') {
+      // CREDIT SECTION: "in the graph in all the section total credit debit remaing it shows all the category"
+      categoryEntries = categoryNames.map(cat => [cat, (monthData.categoryDebits && monthData.categoryDebits[cat]) || 0]);
+      datasetLabel = `Credit in ${monthLabel}`;
+      tooltipPrefix = 'Credit';
       barColorPalette = ['#c05c46', '#9c412b', '#b85d43', '#8d5b4c', '#6e473b', '#d97757'];
     } else if (filterMode === 'remaining') {
       // REMAINING AMOUNT SECTION: "in the graph in all the section total credit debit remaing it shows all the category"
@@ -2225,7 +2225,7 @@
       segTxs.forEach(t => {
         const tr = document.createElement('tr');
         const isExpense = t.type === 'EXPENSE';
-        const typeBadge = isExpense ? '<span class="badge badge-debit">Debit</span>' : '<span class="badge badge-credit">Credit</span>';
+        const typeBadge = isExpense ? '<span class="badge badge-debit">Credit</span>' : '<span class="badge badge-credit">Debit</span>';
         const amountClass = isExpense ? 'passbook-debit' : 'passbook-credit';
         const prefix = isExpense ? '-' : '+';
         const rowBalance = balanceMap.get(t.id) || 0;
@@ -2331,9 +2331,9 @@
       }
       if (segName) {
         if (type === 'EXPENSE') {
-          DOM.transactionModalTitle.textContent = `Debit (Spend Money on ${segName})`;
+          DOM.transactionModalTitle.textContent = `Credit (Spend Money on ${segName})`;
         } else {
-          DOM.transactionModalTitle.textContent = `Credit (Add Money to ${segName})`;
+          DOM.transactionModalTitle.textContent = `Debit (Add Money to ${segName})`;
         }
 
         DOM.txSegregationSelect.innerHTML = `<option value="${preselectedSegId}">${escapeHTML(segName)}</option>`;
@@ -2360,10 +2360,10 @@
     const activeSegName = activeSeg ? activeSeg.name : '';
     if (activeSegName) {
       DOM.transactionModalTitle.textContent = type === 'EXPENSE'
-        ? `Debit (Spend Money on ${activeSegName})`
-        : `Credit (Add Money to ${activeSegName})`;
+        ? `Credit (Spend Money on ${activeSegName})`
+        : `Debit (Add Money to ${activeSegName})`;
     } else {
-      DOM.transactionModalTitle.textContent = type === 'EXPENSE' ? 'Debit (Spend Money)' : 'Credit (Add Money)';
+      DOM.transactionModalTitle.textContent = type === 'EXPENSE' ? 'Credit (Spend Money)' : 'Debit (Add Money)';
     }
   }
 

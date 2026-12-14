@@ -143,7 +143,7 @@
             </span>
           </div>
 
-          <!-- Interactive 4-Card Summary: Total, Credit, Debit, Remaining Amount -->
+          <!-- Interactive 4-Card Summary: Total, Debit, Credit, Remaining Amount -->
           <div class="expense-numbers-banner expense-summary-4col">
             <!-- 1. Total (Clickable) -->
             <div class="expense-summary-box total-box clickable active" id="btnFilterGraphTotal" role="button" tabindex="0" title="Click to view Total in graph">
@@ -156,10 +156,10 @@
 
             <div class="expense-summary-divider"></div>
 
-            <!-- 2. Credit (Clickable) -->
-            <div class="expense-summary-box credit-box clickable" id="btnFilterGraphCredit" role="button" tabindex="0" title="Click to view Credit in graph">
+            <!-- 2. Debit (Clickable) -->
+            <div class="expense-summary-box credit-box clickable" id="btnFilterGraphCredit" role="button" tabindex="0" title="Click to view Debit in graph">
               <div class="summary-box-top-row">
-                <span class="numbers-label"><i class="fa-solid fa-arrow-up" style="color: var(--credit-color);"></i> Credit</span>
+                <span class="numbers-label"><i class="fa-solid fa-arrow-up" style="color: var(--credit-color);"></i> Debit</span>
                 <span class="filter-chip-indicator"><i class="fa-solid fa-chart-column"></i> Active</span>
               </div>
               <div class="numbers-main-amount text-credit" id="displayMonthTotalCredit">₹0</div>
@@ -167,10 +167,10 @@
 
             <div class="expense-summary-divider"></div>
 
-            <!-- 3. Debit (Clickable) -->
-            <div class="expense-summary-box debit-box clickable" id="btnFilterGraphDebit" role="button" tabindex="0" title="Click to view Debit in graph">
+            <!-- 3. Credit (Clickable) -->
+            <div class="expense-summary-box debit-box clickable" id="btnFilterGraphDebit" role="button" tabindex="0" title="Click to view Credit in graph">
               <div class="summary-box-top-row">
-                <span class="numbers-label"><i class="fa-solid fa-arrow-down" style="color: var(--debit-color);"></i> Debit</span>
+                <span class="numbers-label"><i class="fa-solid fa-arrow-down" style="color: var(--debit-color);"></i> Credit</span>
                 <span class="filter-chip-indicator"><i class="fa-solid fa-chart-column"></i> Active</span>
               </div>
               <div class="numbers-main-amount text-debit" id="displayMonthTotalDebit">₹0</div>
@@ -235,8 +235,8 @@
               <label for="filterType">Type:</label>
               <select id="filterType" class="form-input">
                 <option value="ALL">All Entries</option>
-                <option value="EXPENSE">Debit (Expenses)</option>
-                <option value="INCOME">Credit (Add Money)</option>
+                <option value="EXPENSE">Credit (Expenses)</option>
+                <option value="INCOME">Debit (Add Money)</option>
               </select>
             </div>
 
@@ -245,7 +245,7 @@
             </button>
           </div>
 
-          <!-- Summary Banner (Total, Credit, Debit, Remaining Amount) -->
+          <!-- Summary Banner (Total, Debit, Credit, Remaining Amount) -->
           <div id="ledgerFilterSummaryBanner" class="expense-numbers-banner expense-summary-4col" style="margin-top: 1.25rem;">
             <!-- 1. Total -->
             <div class="expense-summary-box total-box">
@@ -257,20 +257,20 @@
 
             <div class="expense-summary-divider"></div>
 
-            <!-- 2. Credit -->
+            <!-- 2. Debit -->
             <div class="expense-summary-box credit-box">
               <div class="summary-box-top-row">
-                <span class="numbers-label"><i class="fa-solid fa-arrow-up" style="color: var(--credit-color);"></i> Credit</span>
+                <span class="numbers-label"><i class="fa-solid fa-arrow-up" style="color: var(--credit-color);"></i> Debit</span>
               </div>
               <div class="numbers-main-amount text-credit" id="ledgerFilterCredit">₹0</div>
             </div>
 
             <div class="expense-summary-divider"></div>
 
-            <!-- 3. Debit -->
+            <!-- 3. Credit -->
             <div class="expense-summary-box debit-box">
               <div class="summary-box-top-row">
-                <span class="numbers-label"><i class="fa-solid fa-arrow-down" style="color: var(--debit-color);"></i> Debit</span>
+                <span class="numbers-label"><i class="fa-solid fa-arrow-down" style="color: var(--debit-color);"></i> Credit</span>
               </div>
               <div class="numbers-main-amount text-debit" id="ledgerFilterDebit">₹0</div>
             </div>
@@ -293,8 +293,8 @@
                 <tr>
                   <th>Date</th>
                   <th>Particulars</th>
-                  <th>Debit (Dr)</th>
                   <th>Credit (Cr)</th>
+                  <th>Debit (Dr)</th>
                   <th>Balance (₹)</th>
                   <th>Action</th>
                 </tr>
@@ -491,18 +491,18 @@
             </span>
           </div>
 
-          <!-- Metrics (4 Boxes: Total Amount, Credit, Debit, Remaining Balance) -->
+          <!-- Metrics (4 Boxes: Total Amount, Debit, Credit, Remaining Balance) -->
           <div class="segregation-detail-metrics segregation-detail-4col">
             <div class="detail-metric-card">
               <span class="label">Total Amount</span>
               <h3 id="detailAllocatedFund">₹0</h3>
             </div>
             <div class="detail-metric-card credit-card">
-              <span class="label">Credit</span>
+              <span class="label">Debit</span>
               <h3 id="detailTotalCredit" style="color: var(--credit-color);">₹0</h3>
             </div>
             <div class="detail-metric-card danger">
-              <span class="label">Debit</span>
+              <span class="label">Credit</span>
               <h3 id="detailTotalSpent">₹0</h3>
             </div>
             <div class="detail-metric-card success">
@@ -565,8 +565,8 @@
           <div class="form-group">
             <label for="txTypeSelect">Transaction Type</label>
             <select id="txTypeSelect" class="form-input" required>
-              <option value="EXPENSE">Debit (Spend Money)</option>
-              <option value="INCOME">Credit (Add Money)</option>
+              <option value="EXPENSE">Credit (Spend Money)</option>
+              <option value="INCOME">Debit (Add Money)</option>
             </select>
           </div>
 
