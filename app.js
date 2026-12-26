@@ -1240,8 +1240,10 @@
       const card = document.createElement('div');
       card.className = `note-card ${note.isCompleted ? 'completed' : ''}`;
 
-      let dateBadgeHtml = `<span class="note-card-date">${note.date || todayStr}</span>`;
-      if (!note.isCompleted && note.date) {
+      const hasAlert = (note.enableAlert === true || (note.enableAlert !== false && note.hasAlert !== false));
+
+      let dateBadgeHtml = `<span class="note-card-date" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;"><i class="fa-regular fa-calendar"></i> ${note.date || todayStr}</span>`;
+      if (!note.isCompleted && note.date && hasAlert) {
         if (note.date === todayStr) {
           dateBadgeHtml = `<span class="badge-today"><i class="fa-solid fa-clock"></i> Due Today</span>`;
         } else if (note.date < todayStr) {
@@ -1251,7 +1253,6 @@
         }
       }
 
-      const hasAlert = (note.enableAlert === true || (note.enableAlert !== false && note.hasAlert !== false));
       const alertBadgeHtml = hasAlert
         ? `<span class="badge-alert-on" title="Alert notification enabled"><i class="fa-solid fa-bell"></i> Alert ON</span>`
         : `<span class="badge-alert-off" title="No alert notification"><i class="fa-regular fa-bell-slash"></i> No Alert</span>`;
@@ -2543,6 +2544,30 @@
     if (DOM.modalAlert) DOM.modalAlert.showModal();
   }
 
+  function findDestinationCategory(note, currentSegId) {
+    if (!note || !note.trim()) return null;
+    const cleanNote = note.trim().toLowerCase();
+
+    // 1. Exact match with another existing category name (case-insensitive)
+    let matched = state.segregations.find(s =>
+      s.id !== currentSegId && s.name && s.name.trim().toLowerCase() === cleanNote
+    );
+    if (matched) return matched;
+
+    // 2. Whole-word match within the note (longest category name first)
+    const candidates = state.segregations
+      .filter(s => s.id !== currentSegId && s.name && s.name.trim().length >= 2)
+      .sort((a, b) => b.name.trim().length - a.name.trim().length);
+
+    matched = candidates.find(s => {
+      const escaped = s.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(^|[\\s.,!?;:\\-_()/])${escaped}($|[\\s.,!?;:\\-_()/])`, 'i');
+      return regex.test(cleanNote);
+    });
+
+    return matched || null;
+  }
+
   function handleTransactionSubmit(e) {
     e.preventDefault();
     const txId = DOM.txIdInput.value;
@@ -2591,7 +2616,9 @@
       }
     }
 
+    const destSeg = (type === 'EXPENSE') ? findDestinationCategory(note, segId) : null;
     const now = Date.now();
+    let reflectedCategoryName = null;
 
     if (txId) {
       // EDIT TRANSACTION MODE
@@ -2615,6 +2642,64 @@
             targetSeg.allocatedFund = amount;
             targetSeg.updatedAt = now;
             saveSegregationsToStorage();
+          }
+        }
+
+        // Synchronize linked category-reflection transaction (when editing source transaction)
+        if (!tx.id.startsWith('tx_auto_')) {
+          if (tx.linkedTransferId) {
+            const linkedTx = state.transactions.find(t => t.id === tx.linkedTransferId);
+            if (destSeg) {
+              if (linkedTx) {
+                linkedTx.segregationId = destSeg.id;
+                linkedTx.segregationName = destSeg.name;
+                linkedTx.type = 'INCOME';
+                linkedTx.amount = amount;
+                linkedTx.date = date;
+                linkedTx.monthKey = getCurrentMonthKey(new Date(date));
+                linkedTx.note = `Received from ${targetSeg ? targetSeg.name : 'Category'} (${note})`;
+                linkedTx.updatedAt = now;
+              } else {
+                const autoTxId = 'tx_auto_' + now;
+                tx.linkedTransferId = autoTxId;
+                state.transactions.push({
+                  id: autoTxId,
+                  segregationId: destSeg.id,
+                  segregationName: destSeg.name,
+                  type: 'INCOME',
+                  amount: amount,
+                  date: date,
+                  monthKey: getCurrentMonthKey(new Date(date)),
+                  note: `Received from ${targetSeg ? targetSeg.name : 'Category'} (${note})`,
+                  linkedTransferId: tx.id,
+                  createdAt: now,
+                  updatedAt: now
+                });
+              }
+              reflectedCategoryName = destSeg.name;
+            } else {
+              // Note no longer mentions another category (or type changed from EXPENSE): remove paired entry
+              markIdAsDeleted(tx.linkedTransferId);
+              state.transactions = state.transactions.filter(t => t.id !== tx.linkedTransferId);
+              delete tx.linkedTransferId;
+            }
+          } else if (type === 'EXPENSE' && destSeg) {
+            const autoTxId = 'tx_auto_' + now;
+            tx.linkedTransferId = autoTxId;
+            state.transactions.push({
+              id: autoTxId,
+              segregationId: destSeg.id,
+              segregationName: destSeg.name,
+              type: 'INCOME',
+              amount: amount,
+              date: date,
+              monthKey: getCurrentMonthKey(new Date(date)),
+              note: `Received from ${targetSeg ? targetSeg.name : 'Category'} (${note})`,
+              linkedTransferId: tx.id,
+              createdAt: now,
+              updatedAt: now
+            });
+            reflectedCategoryName = destSeg.name;
           }
         }
 
@@ -2649,6 +2734,26 @@
       };
 
       state.transactions.push(txObj);
+
+      // Reflect expense in the respective category when description names another category
+      if (type === 'EXPENSE' && destSeg) {
+        const autoTxId = 'tx_auto_' + (now + 1);
+        txObj.linkedTransferId = autoTxId;
+        state.transactions.push({
+          id: autoTxId,
+          segregationId: destSeg.id,
+          segregationName: destSeg.name,
+          type: 'INCOME',
+          amount: amount,
+          date: date,
+          monthKey: getCurrentMonthKey(new Date(date)),
+          note: `Received from ${targetSeg ? targetSeg.name : 'Category'} (${note})`,
+          linkedTransferId: newTxId,
+          createdAt: now + 1,
+          updatedAt: now + 1
+        });
+        reflectedCategoryName = destSeg.name;
+      }
     }
 
     saveTransactionsToStorage();
@@ -2657,7 +2762,12 @@
     if (state.activeDetailSegregationId) {
       openSegregationDetailModal(state.activeDetailSegregationId);
     }
-    showToast('Entry saved!', 'success');
+    showToast(
+      reflectedCategoryName
+        ? `Entry saved & ${formatMoney(amount)} reflected in ${reflectedCategoryName}!`
+        : 'Entry saved!',
+      'success'
+    );
   }
 
   function handleSegregationSubmit(e) {
